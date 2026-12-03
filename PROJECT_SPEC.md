@@ -57,3 +57,19 @@ The schedule source must provide, or allow us to reliably derive:
 ## Current status
 
 Repository and initial product specification created. No schedule provider has been selected and no app code has been committed yet.
+
+
+## Niblet build and submission workflow
+
+Use the Niblet CLI workflow established for this project:
+
+```bash
+# Build and validate the app using the Niblet tooling
+# (confirm exact build/preview commands against the current SDK)
+
+niblet auth login
+niblet apps push .
+niblet apps submit . --public
+```
+
+The public-catalog submission is reviewed/approved by Niblet; it is not a GitHub pull request. Complete the local build, validation, and preview before pushing and submitting.
