@@ -8,7 +8,7 @@ A simple, glanceable Niblet program guide for **new primetime television episode
 
 - Networks: ABC, CBS, NBC, FOX, and The CW.
 - Market/time zone: Denison, Texas; display all times in Central Time.
-- Primetime window: 7:00 PM through 10:00 PM Central.
+- Primetime starts at 7:00 PM Monday through Saturday and 6:00 PM Sunday, with a 10:00 PM cutoff for show starts. This follows the [Central Time industry window cited by the FCC](https://docs.fcc.gov/public/attachments/FCC-11-36A1_Rcd.pdf#page=129).
 - Day: today's local broadcast schedule.
 - Include only first-run/new episodes.
 - Sort chronologically; simultaneous programs may share a time slot.
@@ -48,7 +48,7 @@ The schedule source must provide, or allow us to reliably derive:
 1. Inspect the current Niblet app SDK and public-catalog submission requirements.
 2. Choose and test a reliable U.S. broadcast listings source, especially its first-run/repeat indicator.
 3. Build the app and schedule-fetching logic.
-4. Implement filtering for the five networks, 7–10 PM Central, first-run episodes, and included program categories.
+4. Implement filtering for the five networks, the Central Time primetime window, first-run episodes, and included program categories.
 5. Design the compact Niblet display and empty-state message.
 6. Run the available formatter, validator, build, and preview checks.
 7. Test dates, time zones, empty schedules, simultaneous shows, and rerun exclusion.
@@ -56,20 +56,24 @@ The schedule source must provide, or allow us to reliably derive:
 
 ## Current status
 
-Repository and initial product specification created. No schedule provider has been selected and no app code has been committed yet.
+The app uses Gracenote's [lineup lookup](https://developer.tmsapi.com/docs/read/data_v1_1/lineups/Lineups_by_postal_code) for ZIP 75020 and its [new airings endpoint](https://developer.tmsapi.com/docs/data_v1_1/programs/New_shows_airing_by_day). It requires the airing's `New` qualifier and episode metadata. The OTA channel mapping is KTEN 10.1 NBC, 10.2 CW, 10.3 ABC and KXII 12.1 CBS, 12.3 FOX. Niblet refreshes every 15 minutes and cycles through chronologically sorted cards.
 
+TVmaze's [country schedule](https://www.tvmaze.com/api#schedule) lacks local affiliate airings and a documented per-airing first-run qualifier. Gracenote's [trial terms](https://developer.tmsapi.com/page/API_Terms_of_Use) cover internal evaluation. Production requires a provider plan that permits Niblet-hosted use and public display. Confirm attribution requirements, quota, and all five channels against an authenticated response. Each installation may generate its own requests because publisher-secret apps cannot use a shared cache.
 
 ## Niblet build and submission workflow
 
-Use the Niblet CLI workflow established for this project:
+Use the [Niblet CLI workflow](https://docs.heyniblet.com/quickstart) after verifying live listings and data rights. Store the publisher credential using the CLI's hidden prompt.
 
-```bash
-# Build and validate the app using the Niblet tooling
-# (confirm exact build/preview commands against the current SDK)
-
+```sh
+niblet apps validate .
+python3 test_preview.py --output /tmp/prime-time-previews
+niblet apps preview . -o /tmp/prime-time-preview.webp
 niblet auth login
 niblet apps push .
+niblet apps secrets set api_key
+# Verify the hosted rendering and submit the release with a verified listings preview.
 niblet apps submit . --public
+niblet apps status .
 ```
 
-The public-catalog submission is reviewed/approved by Niblet; it is not a GitHub pull request. Complete the local build, validation, and preview before pushing and submitting.
+The first push creates the hosted app and writes its `app_id` to the manifest. Keep that ID for future revisions. Niblet adds a public submission to the catalog after approval.
