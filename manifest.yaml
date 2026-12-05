@@ -11,3 +11,4 @@ credentials:
     owner: publisher
     provider: gracenote.com
     required: true
+app_id: fbd8f899-3cb2-4d74-a77c-ea417fd37f9b
