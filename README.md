@@ -6,7 +6,7 @@ A Niblet app that shows **new episodes airing tonight in primetime** on the five
 
 - Lists first-run episodes airing tonight, sorted by start time.
 - Shows the time, program title, network, and a clear **NEW** indicator.
-- Uses Central Time for the Denison, Texas edition. Primetime is 7–10 PM Monday through Saturday and 6–10 PM Sunday.
+- Uses the national U.S. network schedule, displayed in Central Time. Primetime is 7–10 PM Monday through Saturday and 6–10 PM Sunday.
 - Covers ABC, CBS, NBC, FOX, and The CW.
 - Automatically refreshes the listings each day.
 - If no qualifying episodes are airing, shows a simple "No new shows tonight" message.
@@ -21,7 +21,9 @@ A Niblet app that shows **new episodes airing tonight in primetime** on the five
 
 ## Project status
 
-The Starlark app renders listings, an empty evening, and an unavailable state. The included tests use synthetic listings. Live Gracenote access, permission for public display, and a verified Denison lineup are required for release.
+The app uses the free [TVmaze API](https://www.tvmaze.com/api) without an account or API key. Listings on the display are filtered from TVmaze data under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Times follow the national schedule. Local stations can change their lineups independently.
+
+The included renderer tests cover listings, an empty evening, and an unavailable feed.
 
 From this directory, use Niblet CLI v0.58.8 or newer on macOS or Linux:
 

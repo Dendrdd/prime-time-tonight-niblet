@@ -1,20 +1,14 @@
 load("http.star", "http")
 load("render.star", "render")
-load("schema.star", "schema")
 load("time.star", "time")
 
 ZONE = "America/Chicago"
-LOCAL_CHANNELS = {"10.1": "NBC", "10.2": "CW", "10.3": "ABC", "12.1": "CBS", "12.3": "FOX"}
-EXCLUDED_GENRES = ["news", "newsmagazine", "public affairs", "sports", "sports talk", "sports non-event"]
-API = "https://data.tmsapi.com/v1.1/"
+NETWORKS = {"ABC": "ABC", "CBS": "CBS", "NBC": "NBC", "FOX": "FOX", "The CW": "CW"}
+EXCLUDED_TYPES = ["News", "Sports"]
+API = "https://api.tvmaze.com/schedule?country=US&date="
 
-def get_schema():
-    return schema.Schema(version = "1", fields = [
-        schema.Text(id = "api_key", name = "Gracenote API key", desc = "Supplied by the app publisher.", icon = "key", secret = True),
-    ])
-
-def get_list(path, key, ttl):
-    response = http.get(API + path + "&api_key=" + key, ttl_seconds = ttl)
+def get_list(date):
+    response = http.get(API + date, ttl_seconds = 900)
     if response.status_code != 200:
         return None
     data = response.json()
@@ -37,26 +31,21 @@ def schedule(airings, start, end):
     lower = time.parse_time(start).unix
     upper = time.parse_time(end).unix
     entries = {}
-    for airing in airings:
-        station = airing.get("station") or {}
-        network = LOCAL_CHANNELS.get(station.get("channel"))
-        qualifiers = [value.lower() for value in airing.get("qualifiers", [])]
-        if not network or "new" not in qualifiers or "repeat" in qualifiers or "rerun" in qualifiers or "encore" in qualifiers:
-            continue
-        program = airing.get("program") or {}
-        if not program.get("tmsId", "").startswith("EP"):
-            continue
-        genres = [genre.lower() for genre in program.get("genres", [])]
-        if not genres or any([genre in EXCLUDED_GENRES or genre.startswith("sports ") for genre in genres]):
-            continue
-        title = program.get("title", "").strip()
-        stamp = airing.get("startTime", "")
-        if not title or len(stamp) < 17:
-            continue
 
-        # OnConnect examples omit seconds when the timestamp is on a minute.
-        if stamp.endswith("Z") and len(stamp) == 17:
-            stamp = stamp[:-1] + ":00Z"
+    # The TVmaze schedule tracks premiere airings. Episode type describes format.
+    for episode in airings:
+        show = episode.get("show") or {}
+        broadcaster = show.get("network") or {}
+        network = NETWORKS.get(broadcaster.get("name"))
+        country = broadcaster.get("country") or {}
+        if not network or country.get("code") != "US" or episode.get("type") != "regular":
+            continue
+        if show.get("type") in EXCLUDED_TYPES or "Sports" in show.get("genres", []):
+            continue
+        title = (show.get("name") or "").strip()
+        stamp = episode.get("airstamp") or ""
+        if not title or not stamp:
+            continue
         instant = time.parse_time(stamp)
         if lower <= instant.unix and instant.unix < upper:
             entries[(instant.unix, network, title)] = instant.in_location(ZONE).format("3:04")
@@ -65,8 +54,11 @@ def schedule(airings, start, end):
 def text(content, color = "#FFFFFF"):
     return render.Text(content = content, font = "5x8", color = color)
 
+def credit():
+    return text("tvmaze.com", "#95A8C1")
+
 def message(first, second):
-    return render.Column(children = [text("PRIMETIME", "#69DCCA"), text(first), text(second)])
+    return render.Column(children = [text("PRIMETIME", "#69DCCA"), text(first), text(second), credit()])
 
 def card(entry):
     clock, network, title = entry
@@ -74,22 +66,17 @@ def card(entry):
         text(clock + " CT", "#69DCCA"),
         render.Marquee(width = 64, child = text(title)),
         text(network + "  NEW", "#EAC678"),
+        credit(),
     ])
 
-def main(config):
+def main():
     now = time.now().in_location(ZONE)
-    key = config.get("api_key", "")
+    start, end = primetime(now)
+    airings = get_list(now.format("2006-01-02"))
     screen = message("Listings", "unavailable")
-    if key and all([char in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" for char in key.elems()]):
-        lineups = get_list("lineups?country=USA&postalCode=75020", key, 86400)
-        over_air = [row["lineupId"] for row in (lineups or []) if row.get("type", "").upper() == "OTA" and row.get("lineupId")]
-        if len(over_air) == 1:
-            start, end = primetime(now)
-            query = "programs/newShowAirings?lineupId=" + over_air[0] + "&startDateTime=" + start + "&endDateTime=" + end
-            airings = get_list(query, key, 900)
-            if airings != None:
-                entries = schedule(airings, start, end)
-                screen = message("No new shows", "tonight")
-                if entries:
-                    screen = render.Animation(children = [card(entry) for entry in entries])
+    if airings != None:
+        entries = schedule(airings, start, end)
+        screen = message("No new shows", "tonight")
+        if entries:
+            screen = render.Animation(children = [card(entry) for entry in entries])
     return render.Root(child = screen, delay = 2400, max_age = 1200)

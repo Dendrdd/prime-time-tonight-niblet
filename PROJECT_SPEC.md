@@ -7,9 +7,9 @@ A simple, glanceable Niblet program guide for **new primetime television episode
 ## Initial scope
 
 - Networks: ABC, CBS, NBC, FOX, and The CW.
-- Market/time zone: Denison, Texas; display all times in Central Time.
+- Market/time zone: national U.S. network schedule, with all times displayed in Central Time.
 - Primetime starts at 7:00 PM Monday through Saturday and 6:00 PM Sunday, with a 10:00 PM cutoff for show starts. This follows the [Central Time industry window cited by the FCC](https://docs.fcc.gov/public/attachments/FCC-11-36A1_Rcd.pdf#page=129).
-- Day: today's local broadcast schedule.
+- Day: today's schedule by the Central Time calendar.
 - Include only first-run/new episodes.
 - Sort chronologically; simultaneous programs may share a time slot.
 - Show program title, start time, network, and NEW status.
@@ -35,7 +35,7 @@ A simple, glanceable Niblet program guide for **new primetime television episode
 ## Data requirements
 
 The schedule source must provide, or allow us to reliably derive:
-- Local broadcast date and start time.
+- Broadcast date and start time, with a timezone-aware timestamp.
 - Program title.
 - Network/station.
 - Whether the airing is a first-run episode rather than a repeat.
@@ -56,13 +56,13 @@ The schedule source must provide, or allow us to reliably derive:
 
 ## Current status
 
-The app uses Gracenote's [lineup lookup](https://developer.tmsapi.com/docs/read/data_v1_1/lineups/Lineups_by_postal_code) for ZIP 75020 and its [new airings endpoint](https://developer.tmsapi.com/docs/data_v1_1/programs/New_shows_airing_by_day). It requires the airing's `New` qualifier and episode metadata. The OTA channel mapping is KTEN 10.1 NBC, 10.2 CW, 10.3 ABC and KXII 12.1 CBS, 12.3 FOX. Niblet refreshes every 15 minutes and cycles through chronologically sorted cards.
+The app uses [TVmaze's U.S. schedule](https://www.tvmaze.com/api#schedule). TVmaze [tracks premiere airings and excludes reruns by policy](https://www.tvmaze.com/threads/1541/schedule-api-documentationnew-filter). The app filters for regular episodes on the five U.S. networks, converts TVmaze's timestamps to Central Time and cycles through chronologically sorted cards. Niblet refreshes the app every 15 minutes.
 
-TVmaze's [country schedule](https://www.tvmaze.com/api#schedule) lacks local affiliate airings and a documented per-airing first-run qualifier. Gracenote's [trial terms](https://developer.tmsapi.com/page/API_Terms_of_Use) cover internal evaluation. Production requires a provider plan that permits Niblet-hosted use and public display. Confirm attribution requirements, quota, and all five channels against an authenticated response. Each installation may generate its own requests because publisher-secret apps cannot use a shared cache.
+The feed is free, requires no credential, and uses [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for its data. The app credits TVmaze on the display and in its catalog description. National airings can differ from individual affiliate schedules.
 
 ## Niblet build and submission workflow
 
-Use the [Niblet CLI workflow](https://docs.heyniblet.com/quickstart) after verifying live listings and data rights. Store the publisher credential using the CLI's hidden prompt.
+Use the [Niblet CLI workflow](https://docs.heyniblet.com/quickstart) after verifying live listings and inspecting the preview.
 
 ```sh
 niblet apps validate .
@@ -70,8 +70,6 @@ python3 test_preview.py --output /tmp/prime-time-previews
 niblet apps preview . -o /tmp/prime-time-preview.webp
 niblet auth login
 niblet apps push .
-niblet apps secrets set api_key
-# Verify the hosted rendering and submit the release with a verified listings preview.
 niblet apps submit . --public
 niblet apps status .
 ```

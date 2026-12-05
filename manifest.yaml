@@ -1,14 +1,9 @@
 id: prime-time-tonight
 name: Prime Time Tonight
-summary: New TV episodes in Texoma
-desc: Shows new primetime broadcast episodes for Denison, Texas, in Central Time.
+summary: New U.S. primetime TV episodes
+desc: Shows first-run episodes on ABC, CBS, NBC, FOX and The CW from the U.S. network schedule in Central Time. Schedule data by TVmaze (tvmaze.com), licensed CC BY-SA 4.0 and filtered for this display.
 author: Dendrdd
 refresh_interval_seconds: 900
 network_hosts:
-  - data.tmsapi.com
-credentials:
-  - id: api_key
-    owner: publisher
-    provider: gracenote.com
-    required: true
+  - api.tvmaze.com
 app_id: fbd8f899-3cb2-4d74-a77c-ea417fd37f9b

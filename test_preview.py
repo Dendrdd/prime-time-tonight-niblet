@@ -11,12 +11,14 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 
 
-def airing(channel, stamp, title, qualifiers=("New",), genre="Drama", prefix="EP"):
+def airing(network, stamp, title, kind="Scripted", episode_type="regular", country="US"):
     return {
-        "station": {"channel": channel},
-        "startTime": stamp,
-        "qualifiers": list(qualifiers),
-        "program": {"tmsId": prefix + "0001", "title": title, "genres": [genre]},
+        "airstamp": stamp,
+        "type": episode_type,
+        "show": {
+            "name": title, "type": kind, "genres": [],
+            "network": {"name": network, "country": {"code": country}},
+        },
     }
 
 
@@ -29,19 +31,17 @@ def preview(cli, output, name, airings, checks=""):
         end = source.index("def primetime(")
         response = "None" if airings is None else json.dumps(airings)
         source = source[:start] + (
-            'def get_list(path, _key, _ttl):\n'
-            '    if path.startswith("lineups?"):\n'
-            '        return [{"type": "OTA", "lineupId": "fixture"}]\n'
+            'def get_list(_date):\n'
             f'    return {response}\n\n'
         ) + source[end:]
         source = source.replace(
             "now = time.now().in_location(ZONE)",
             'now = time.parse_time("2026-03-08T07:00:00Z").in_location(ZONE)',
         )
-        source = source.replace("    key = config", checks + "    key = config")
+        source = source.replace("    start, end = primetime(now)\n", checks + "    start, end = primetime(now)\n")
         (project / "main.star").write_text(source, encoding="utf-8")
         subprocess.run(
-            [cli, "apps", "preview", str(project), "api_key=Fixture",
+            [cli, "apps", "preview", str(project),
              "-o", str(output / f"{name}.webp")],
             check=True,
         )
@@ -53,20 +53,19 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    opening = "2026-03-08T23:00Z"
+    opening = "2026-03-08T23:00:00+00:00"
     entries = [
-        airing("10.3", "2026-03-09T00:30Z", "Mystery Hour"),
-        airing("12.1", opening, "Sunday Drama"),
-        airing("10.1", opening, "City Stories"),
-        airing("12.1", opening, "Sunday Drama"),
-        airing("12.3", opening, "Repeat", ("New", "Repeat")),
-        airing("12.3", opening, "Unmarked", ()),
-        airing("10.2", opening, "Local News", genre="News"),
-        airing("12.3", opening, "Sports", genre="Sports talk"),
-        airing("12.3", opening, "Movie", prefix="MV"),
-        airing("12.2", opening, "Other network"),
-        airing("12.3", "2026-03-08T22:59Z", "Too early"),
-        airing("12.3", "2026-03-09T03:00Z", "Too late"),
+        airing("ABC", "2026-03-09T00:30:00+00:00", "Mystery Hour"),
+        airing("CBS", opening, "Sunday Drama"),
+        airing("NBC", opening, "City Stories"),
+        airing("CBS", opening, "Sunday Drama"),
+        airing("The CW", opening, "Local News", kind="News"),
+        airing("FOX", opening, "Sports", kind="Sports"),
+        airing("FOX", opening, "Special", episode_type="significant_special"),
+        airing("Other", opening, "Other network"),
+        airing("ABC", opening, "Foreign network", country="AU"),
+        airing("FOX", "2026-03-08T22:59:00+00:00", "Too early"),
+        airing("FOX", "2026-03-09T03:00:00+00:00", "Too late"),
     ]
     checks = """    start, end = primetime(now)
     if start != "2026-03-08T18:00:00-05:00" or end != "2026-03-08T22:00:00-05:00":
@@ -74,7 +73,7 @@ def main():
     saturday = time.parse_time("2026-03-07T12:00:00Z").in_location(ZONE)
     if primetime(saturday)[0] != "2026-03-07T19:00:00-06:00":
         fail("Wrong Saturday or standard-time window")
-    actual = schedule(get_list("fixture", "", 0), start, end)
+    actual = schedule(get_list("fixture"), start, end)
     if actual != [("6:00", "CBS", "Sunday Drama"), ("6:00", "NBC", "City Stories"), ("7:30", "ABC", "Mystery Hour")]:
         fail("Unexpected listings: " + str(actual))
 """
