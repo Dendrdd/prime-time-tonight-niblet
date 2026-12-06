@@ -70,7 +70,7 @@ def title_lines(title):
                 lines.append(line)
                 line = ""
             for i in range(0, len(word), 16):
-                part = word[i:i+16]
+                part = word[i:i + 16]
                 if len(part) == 16:
                     lines.append(part)
                 else:
@@ -110,6 +110,7 @@ def ticker(entries):
         cross_align = "start",
         children = [listing(entry) for entry in ticker_entries(entries)],
     )
+
     # Fixed credit/time-zone strip; listings scroll independently above it.
     if len(entries) == 1 and len(title_lines(entries[0][2])) <= 3:
         viewport = render.Box(width = 64, height = 26, child = rows)
@@ -141,4 +142,3 @@ def main():
         if entries:
             screen = ticker(entries)
     return render.Root(child = screen, delay = 110, max_age = 1200)
-
