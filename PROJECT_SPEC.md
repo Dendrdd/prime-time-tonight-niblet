@@ -7,9 +7,9 @@ A simple, glanceable Niblet program guide for **new primetime television episode
 ## Initial scope
 
 - Networks: ABC, CBS, NBC, FOX, and The CW.
-- Market/time zone: national U.S. network schedule, with all times displayed in Central Time.
-- Primetime starts at 7:00 PM Monday through Saturday and 6:00 PM Sunday, with a 10:00 PM cutoff for show starts. This follows the [Central Time industry window cited by the FCC](https://docs.fcc.gov/public/attachments/FCC-11-36A1_Rcd.pdf#page=129).
-- Day: today's schedule by the Central Time calendar.
+- Market/time zone: national U.S. network schedule, with all times displayed in Eastern Time.
+- Primetime starts at 8:00 PM Monday through Saturday and 7:00 PM Sunday, with an 11:00 PM cutoff for show starts. This follows the [Eastern Time industry window cited by the FCC](https://docs.fcc.gov/public/attachments/FCC-11-36A1_Rcd.pdf#page=129).
+- Day: today's schedule by the Eastern Time calendar.
 - Include only first-run/new episodes.
 - Sort chronologically; simultaneous programs may share a time slot.
 - Show program title, start time, network, and NEW status.
@@ -30,7 +30,7 @@ A simple, glanceable Niblet program guide for **new primetime television episode
 - Time should be easy to scan; show title and network should remain clear.
 - Avoid unnecessary artwork, personality text, or decorative clutter.
 - Fit as many listings as can be read comfortably; do not sacrifice legibility.
-- If there are more listings than fit on one screen, determine a simple rotation/pagination approach during implementation.
+- Show multiple listings in a vertical ticker; repeat the beginning at the bottom so the list wraps. Long titles wrap onto extra lines.
 
 ## Data requirements
 
@@ -48,7 +48,7 @@ The schedule source must provide, or allow us to reliably derive:
 1. Inspect the current Niblet app SDK and public-catalog submission requirements.
 2. Choose and test a reliable U.S. broadcast listings source, especially its first-run/repeat indicator.
 3. Build the app and schedule-fetching logic.
-4. Implement filtering for the five networks, the Central Time primetime window, first-run episodes, and included program categories.
+4. Implement filtering for the five networks, the Eastern Time primetime window, first-run episodes, and included program categories.
 5. Design the compact Niblet display and empty-state message.
 6. Run the available formatter, validator, build, and preview checks.
 7. Test dates, time zones, empty schedules, simultaneous shows, and rerun exclusion.
@@ -56,7 +56,7 @@ The schedule source must provide, or allow us to reliably derive:
 
 ## Current status
 
-The app uses [TVmaze's U.S. schedule](https://www.tvmaze.com/api#schedule). TVmaze [tracks premiere airings and excludes reruns by policy](https://www.tvmaze.com/threads/1541/schedule-api-documentationnew-filter). The app filters for regular episodes on the five U.S. networks, converts TVmaze's timestamps to Central Time and cycles through chronologically sorted cards. Niblet refreshes the app every 15 minutes.
+The app uses [TVmaze's U.S. schedule](https://www.tvmaze.com/api#schedule). TVmaze [tracks premiere airings and excludes reruns by policy](https://www.tvmaze.com/threads/1541/schedule-api-documentationnew-filter). The app filters for regular episodes on the five U.S. networks, converts TVmaze's timestamps to Eastern Time and scrolls chronologically through the entire guide and wraps to its first listings. Niblet refreshes the app every 15 minutes.
 
 The feed is free, requires no credential, and uses [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for its data. The app credits TVmaze on the display and in its catalog description. National airings can differ from individual affiliate schedules.
 
@@ -75,3 +75,4 @@ niblet apps status .
 ```
 
 The first push creates the hosted app and writes its `app_id` to the manifest. Keep that ID for future revisions. Niblet adds a public submission to the catalog after approval.
+
