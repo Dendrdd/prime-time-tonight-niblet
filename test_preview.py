@@ -68,19 +68,34 @@ def main():
         airing("FOX", "2026-03-09T03:00:00+00:00", "Too late"),
     ]
     checks = """    start, end = primetime(now)
-    if start != "2026-03-08T18:00:00-05:00" or end != "2026-03-08T22:00:00-05:00":
+    if start != "2026-03-08T19:00:00-04:00" or end != "2026-03-08T23:00:00-04:00":
         fail("Wrong Sunday or daylight-saving window")
     saturday = time.parse_time("2026-03-07T12:00:00Z").in_location(ZONE)
-    if primetime(saturday)[0] != "2026-03-07T19:00:00-06:00":
+    if primetime(saturday)[0] != "2026-03-07T20:00:00-05:00":
         fail("Wrong Saturday or standard-time window")
     actual = schedule(get_list("fixture"), start, end)
-    if actual != [("6:00", "CBS", "Sunday Drama"), ("6:00", "NBC", "City Stories"), ("7:30", "ABC", "Mystery Hour")]:
+    if actual != [("7:00", "CBS", "Sunday Drama"), ("7:00", "NBC", "City Stories"), ("8:30", "ABC", "Mystery Hour")]:
         fail("Unexpected listings: " + str(actual))
+    if ticker_entries(actual) != actual + actual[:2]:
+        fail("Ticker did not wrap to the beginning")
+    if title_lines("A Very Long Mystery Series") != ["A Very Long", "Mystery Series"]:
+        fail("Long title did not wrap")
+    if ticker_entries(actual[:1]) != actual[:1]:
+        fail("Single listing was unexpectedly duplicated")
 """
     preview(args.niblet, args.output, "listings", entries, checks)
+    busy = [airing("ABC", "2026-03-09T00:00:00+00:00", "Long Program Title Number " + str(i)) for i in range(12)]
+    busy_checks = """    start, end = primetime(now)
+    actual = schedule(get_list("fixture"), start, end)
+    if len(actual) != 12 or ticker_entries(actual) != actual + actual[:2]:
+        fail("Busy schedule lost listings or did not wrap")
+"""
+    preview(args.niblet, args.output, "busy", busy, busy_checks)
+    preview(args.niblet, args.output, "single", entries[:1])
     preview(args.niblet, args.output, "empty", [])
     preview(args.niblet, args.output, "unavailable", None)
 
 
 if __name__ == "__main__":
     main()
+
