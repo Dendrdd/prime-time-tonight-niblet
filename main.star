@@ -1,3 +1,4 @@
+load("encoding/json.star", "json")
 load("http.star", "http")
 load("render.star", "render")
 load("time.star", "time")
@@ -11,7 +12,7 @@ def get_list(date):
     response = http.get(API + date, ttl_seconds = 900)
     if response.status_code != 200:
         return None
-    data = response.json()
+    data = json.decode(response.body(), default = None)
     if type(data) != "list":
         return None
     return data
